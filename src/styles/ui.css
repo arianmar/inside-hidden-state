@@ -1,0 +1,778 @@
+/* ─────────────────────────────────────────────
+   UI Root — floats above the Three.js canvas,
+   transparent by default so the scene shows through.
+───────────────────────────────────────────── */
+.ui-root {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 100;
+  /* San Francisco / system-ui font stack */
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+               'Helvetica Neue', Arial, sans-serif;
+}
+
+/* ─────────────────────────────────────────────
+   Gear button (top left) — icon only, no visible box
+───────────────────────────────────────────── */
+.ui-gear-btn {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: transparent;
+  border: none;
+  color: rgba(255, 255, 255, 0.45);
+  cursor: pointer;
+  pointer-events: all;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.2s;
+  padding: 0;
+}
+
+.ui-gear-btn:hover {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.ui-gear-btn:focus-visible {
+  outline: 1px solid rgba(140, 140, 255, 0.5);
+  outline-offset: 2px;
+}
+
+/* ─────────────────────────────────────────────
+   Settings panel — floating, inset from all edges
+───────────────────────────────────────────── */
+.ui-panel {
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: 12px;
+  width: 244px;
+  background: rgba(7, 7, 7, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  border-radius: 16px;
+  box-shadow: 0 16px 54px rgba(0, 0, 0, 0.48),
+              inset 0 1px 0 rgba(255, 255, 255, 0.055);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  transform: translateX(0);
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  pointer-events: all;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.debug-overlay {
+  position: fixed;
+  bottom: 8px;
+  right: 12px;
+  width: 244px;
+  max-height: calc(100vh - 16px);
+  background: rgba(7, 7, 7, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  border-radius: 16px;
+  box-shadow: 0 16px 54px rgba(0, 0, 0, 0.48),
+              inset 0 1px 0 rgba(255, 255, 255, 0.055);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  pointer-events: auto;
+  z-index: 99;
+  display: none;
+  flex-direction: column;
+  overflow-y: auto;
+  overflow-x: hidden;
+  box-sizing: border-box;
+  color: rgba(255, 255, 255, 0.78);
+  font: 11px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.24) transparent;
+}
+
+.debug-overlay--camera {
+  width: min(340px, calc(100vw - 24px));
+}
+
+.debug-overlay::-webkit-scrollbar {
+  width: 6px;
+}
+
+.debug-overlay::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.debug-overlay::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.24);
+  border-radius: 3px;
+}
+
+.debug-section {
+  position: relative;
+  padding: 13px 16px;
+  flex-shrink: 0;
+  white-space: pre;
+}
+
+.debug-section--input {
+  white-space: normal;
+}
+
+.debug-section--camera-analysis {
+  white-space: normal;
+}
+
+.debug-section::after {
+  content: '';
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  bottom: 0;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.055);
+}
+
+.debug-section:last-child::after {
+  display: none;
+}
+
+.debug-section__label {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+               'Helvetica Neue', Arial, sans-serif;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.28);
+  margin-bottom: 10px;
+}
+
+.debug-section__body {
+  position: relative;
+  color: rgba(255, 255, 255, 0.76);
+  overflow: hidden;
+  max-width: 100%;
+}
+
+.debug-section--input .debug-section__body {
+  overflow: visible;
+}
+
+.debug-section--camera-analysis .debug-section__body {
+  overflow: visible;
+}
+
+.debug-camera-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  background: #08090b;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 6px;
+  box-sizing: border-box;
+}
+
+.debug-camera-readout {
+  margin-top: 9px;
+  color: rgba(255, 255, 255, 0.72);
+  font: 9px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.debug-input-strip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 2px 0 7px;
+  box-sizing: border-box;
+  white-space: normal;
+  pointer-events: auto;
+  overscroll-behavior: contain;
+  contain: layout paint;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.26) transparent;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.35) 5%, rgba(0, 0, 0, 0.78) 11%, black 20%, black 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.35) 5%, rgba(0, 0, 0, 0.78) 11%, black 20%, black 100%);
+}
+
+.debug-jump-live {
+  position: absolute;
+  right: 0;
+  top: 2px;
+  bottom: 7px;
+  z-index: 3;
+  width: 24px;
+  min-height: 28px;
+  border: 0;
+  border-left: 2px solid rgba(255, 255, 255, 0.26);
+  background: rgba(15, 16, 18, 0.58);
+  color: rgba(255, 255, 255, 0.84);
+  border-radius: 5px 0 0 5px;
+  opacity: 0;
+  pointer-events: none;
+  cursor: pointer;
+  font: 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  transition: opacity 0.14s ease, background 0.14s ease;
+}
+
+.debug-jump-live--available {
+  pointer-events: auto;
+}
+
+.debug-jump-live--available:hover,
+.debug-jump-live--available:focus-visible {
+  opacity: 1;
+}
+
+.debug-jump-live:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.debug-input-strip::-webkit-scrollbar {
+  height: 6px;
+}
+
+.debug-input-strip::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.debug-input-strip::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.26);
+  border-radius: 3px;
+}
+
+.debug-input-strip--camera {
+  display: flex;
+  min-height: 86px;
+}
+
+.debug-vector-virtual {
+  position: relative;
+  flex: 0 0 auto;
+  min-width: 100%;
+}
+
+.debug-vector-wrap {
+  position: relative;
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr);
+  gap: 6px;
+  align-items: start;
+  width: 100%;
+}
+
+.debug-vector-labels {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  min-width: 0;
+  padding-top: 2px;
+  box-sizing: border-box;
+  overflow: hidden;
+  color: rgba(255, 255, 255, 0.68);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.55);
+}
+
+.debug-vector-label {
+  display: block;
+  height: 9px;
+  line-height: 9px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: clip;
+  font-size: 8px;
+}
+
+.debug-vector-canvas {
+  display: block;
+  position: absolute;
+  top: 0;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.debug-viz-empty {
+  color: rgba(255, 255, 255, 0.28);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+}
+
+.debug-section--graph .debug-section__body {
+  height: 96px;
+}
+
+.debug-activity {
+  position: relative;
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 13px 16px;
+  flex-shrink: 0;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+               'Helvetica Neue', Arial, sans-serif;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.debug-activity::after {
+  content: '';
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  bottom: 0;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.055);
+}
+
+.debug-activity__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.debug-activity__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  flex-shrink: 0;
+}
+
+.debug-hidden-canvas {
+  display: block;
+  width: 212px;
+  height: 96px;
+  position: static;
+}
+
+.ui-panel:not(.ui-panel--open) {
+  /* fully clear left offset + panel width when hidden */
+  transform: translateX(calc(-100% - 20px));
+}
+
+/* ─────────────────────────────────────────────
+   Panel header
+───────────────────────────────────────────── */
+.ui-panel__header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px 8px;
+  flex-shrink: 0;
+}
+
+.ui-panel__header::after {
+  content: '';
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 0;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.055);
+}
+
+.ui-panel__title {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.35);
+}
+
+/* X button — icon only, no visible box */
+.ui-panel__close {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: transparent;
+  border: none;
+  color: rgba(255, 255, 255, 0.35);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  line-height: 1;
+  padding: 0;
+  transition: color 0.15s;
+}
+
+.ui-panel__close:hover {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+/* ─────────────────────────────────────────────
+   Panel body (scrollable)
+───────────────────────────────────────────── */
+.ui-panel__body {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-bottom: 12px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.08) transparent;
+}
+
+.ui-panel__body::-webkit-scrollbar {
+  width: 4px;
+}
+
+.ui-panel__body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.ui-panel__body::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 2px;
+}
+
+/* ─────────────────────────────────────────────
+   Sections
+───────────────────────────────────────────── */
+.ui-section {
+  position: relative;
+  padding: 13px 16px;
+  border-bottom: none;
+}
+
+.ui-section::after {
+  content: '';
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  bottom: 0;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.055);
+}
+
+.ui-section--last {
+  border-bottom: none;
+}
+
+.ui-section--last::after {
+  display: none;
+}
+
+.ui-section__label {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.28);
+  margin-bottom: 12px;
+}
+
+/* ─────────────────────────────────────────────
+   Toggle switches
+───────────────────────────────────────────── */
+.ui-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 0;
+  cursor: pointer;
+  user-select: none;
+}
+
+.ui-toggle + .ui-toggle {
+  margin-top: 2px;
+}
+
+.ui-toggle--audio-enabled {
+  margin-bottom: 10px;
+}
+
+.ui-toggle__label {
+  font-size: 13px;
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+/* visually hidden, but accessible */
+.ui-toggle__input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ui-toggle__track {
+  width: 34px;
+  height: 18px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.075);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  position: relative;
+  flex-shrink: 0;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.ui-toggle__track::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.34);
+  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), background 0.2s;
+}
+
+.ui-toggle__input:checked ~ .ui-toggle__track {
+  background: rgba(92, 108, 210, 0.32);
+  border-color: rgba(160, 175, 255, 0.30);
+}
+
+.ui-toggle__input:checked ~ .ui-toggle__track::after {
+  transform: translateX(16px);
+  background: rgba(188, 200, 255, 0.94);
+}
+
+.ui-toggle__input:focus-visible ~ .ui-toggle__track {
+  outline: 1px solid rgba(140, 140, 255, 0.5);
+  outline-offset: 2px;
+}
+
+/* ─────────────────────────────────────────────
+   Visualization mode and option buttons
+───────────────────────────────────────────── */
+.ui-mode-grid,
+.ui-option-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+
+.ui-option-grid--two {
+  grid-template-columns: 1fr 1fr;
+}
+
+.ui-mode-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.ui-mode-btn,
+.ui-option-btn {
+  padding: 8px 5px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  color: rgba(255, 255, 255, 0.45);
+  font-size: 11px;
+  font-family: inherit;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+  text-align: center;
+}
+
+.ui-mode-btn:hover,
+.ui-option-btn:hover {
+  background: rgba(255, 255, 255, 0.095);
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.ui-mode-btn--active,
+.ui-option-btn--active {
+  background: rgba(82, 96, 190, 0.30);
+  border-color: rgba(150, 165, 255, 0.38);
+  color: rgba(160, 160, 255, 0.9);
+}
+
+.ui-material-section {
+  display: none;
+}
+
+.ui-material-section--active {
+  display: block;
+}
+
+.ui-background-color-row[hidden],
+.ui-material-controls[hidden] {
+  display: none;
+}
+
+.ui-material-controls {
+  margin-top: 16px;
+}
+
+/* ─────────────────────────────────────────────
+   Mode-specific panel — only the active mode's
+   parameter section is visible at a time.
+───────────────────────────────────────────── */
+.ui-mode-section {
+  display: none;
+}
+
+.ui-mode-section--active {
+  display: block;
+}
+
+/* ─────────────────────────────────────────────
+   Sliders
+───────────────────────────────────────────── */
+.ui-slider-row {
+  margin-bottom: 16px;
+}
+
+.ui-slider-row:last-child {
+  margin-bottom: 0;
+}
+
+.ui-slider-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 7px;
+}
+
+.ui-slider-name {
+  font-size: 13px;
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.ui-slider-value {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.35);
+  font-variant-numeric: tabular-nums;
+}
+
+input[type='range'].ui-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.10);
+  outline: none;
+  cursor: pointer;
+  display: block;
+}
+
+input[type='range'].ui-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.75);
+  border: none;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+input[type='range'].ui-range::-webkit-slider-thumb:hover {
+  background: #ffffff;
+}
+
+input[type='range'].ui-range::-moz-range-thumb {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.75);
+  border: none;
+  cursor: pointer;
+}
+
+/* ─────────────────────────────────────────────
+   Color accent picker
+───────────────────────────────────────────── */
+.ui-color-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.ui-color-row:first-of-type {
+  margin-top: 16px;
+}
+
+.ui-color-label {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.72);
+  min-width: 96px;
+}
+
+.ui-color-input {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 0;
+  cursor: pointer;
+  background: none;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.ui-color-input::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.ui-color-input::-webkit-color-swatch {
+  border: none;
+  border-radius: 50%;
+}
+
+.ui-color-value {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.4);
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ─────────────────────────────────────────────
+   Action button (debug reinit etc.)
+───────────────────────────────────────────── */
+.ui-action-btn {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  color: rgba(255, 255, 255, 0.7);
+  font-family: inherit;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+  text-align: center;
+}
+
+.ui-action-btn:hover {
+  background: rgba(92, 108, 210, 0.24);
+  color: rgba(180, 180, 255, 0.95);
+  border-color: rgba(120, 120, 220, 0.35);
+}
+
+.ui-action-btn:active {
+  background: rgba(92, 108, 210, 0.30);
+}
+
+@media (max-width: 620px) {
+  body:has(.ui-panel--open) .debug-overlay {
+    display: none !important;
+  }
+}
